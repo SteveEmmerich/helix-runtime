@@ -1,0 +1,6 @@
+[install]
+exact = true
+optional = false
+
+[run]
+bun = true
