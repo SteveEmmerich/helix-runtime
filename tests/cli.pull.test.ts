@@ -43,7 +43,7 @@ describe("cli pull", () => {
     const code = await runPullWithRegistry(["llama3.2:3b"], fakePull([{ status: "success" }]), (line) => output.push(line), okModel);
 
     expect(code).toBe(0);
-    expect(output.join("")).toBe("✓ llama3.2:3b already pulled — use helix pull --force to re-pull\n");
+    expect(output.join("")).toBe("✓ llama3.2:3b already pulled — use ollpaca pull --force to re-pull\n");
   });
 
   test("--force bypasses already-pulled skip", async () => {
@@ -60,7 +60,7 @@ describe("cli pull", () => {
 
     expect(code).toBe(1);
     expect(output.join("")).toContain('error: could not parse model ref "badref"\n');
-    expect(output.join("")).toContain("usage: helix pull hf://org/repo\n");
+    expect(output.join("")).toContain("usage: ollpaca pull hf://org/repo\n");
   });
 
   test("mid-stream error prints failed file or layer", async () => {

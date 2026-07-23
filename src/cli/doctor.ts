@@ -71,11 +71,11 @@ export async function runDoctorWithDeps(deps: DoctorDeps): Promise<number> {
     { label: "node-llama-cpp", run: () => deps.nodeLlamaLoaded() },
     {
       label: modelCount === 0 ? "No models pulled" : "Models",
-      run: async () => (modelCount === 0 ? { ok: false, error: new Error("run: helix pull llama3.2:3b") } : { ok: true, value: `${modelCount} available` }),
+      run: async () => (modelCount === 0 ? { ok: false, error: new Error("run: ollpaca pull llama3.2:3b") } : { ok: true, value: `${modelCount} available` }),
     },
   ];
 
-  deps.write("helix doctor");
+  deps.write("ollpaca doctor");
   deps.write("────────────────────────────────");
   let issues = 0;
   for (const check of checks) {
@@ -88,7 +88,7 @@ export async function runDoctorWithDeps(deps: DoctorDeps): Promise<number> {
     }
   }
   deps.write("────────────────────────────────");
-  deps.write(issues === 0 ? "No issues found." : `${issues} ${issues === 1 ? "issue" : "issues"} found. Run helix pull to get started.`);
+  deps.write(issues === 0 ? "No issues found." : `${issues} ${issues === 1 ? "issue" : "issues"} found. Run ollpaca pull to get started.`);
   return issues === 0 ? 0 : 1;
 }
 

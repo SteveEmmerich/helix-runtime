@@ -18,9 +18,9 @@ export function start(): ReturnType<HelixServer["listen"]> {
   const models = listModels();
   const modelCount = models.ok ? models.value.length : 0;
   const server = createServer().listen(port);
-  console.error("⬡ Helix runtime v0.1.0");
+  console.error("⬡ Ollpaca runtime v0.1.0");
   console.error(`✓ Backend: ${backend.ok ? backend.value : "cpu"}`);
-  console.error(`✓ Models: ${modelCount} available (run helix ls to list)`);
+  console.error(`✓ Models: ${modelCount} available (run ollpaca ls to list)`);
   console.error(`✓ Serving on http://localhost:${port}`);
   if (process.env.OPEN_WEBUI_URL) {
     console.error(`✓ Open WebUI: ${process.env.OPEN_WEBUI_URL}`);
@@ -49,7 +49,7 @@ function buildServer() {
       set.status = 500;
       return { error: "internal_error", message: error instanceof Error ? error.message : String(error) };
     })
-    .get("/", () => ({ status: "ok", name: "helix", version: "0.1.0" }))
+    .get("/", () => ({ status: "ok", name: "ollpaca", version: "0.1.0" }))
     .use(openAiRoutes)
     .use(ollamaRoutes)
     .use(helixRoutes);

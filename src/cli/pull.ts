@@ -35,7 +35,7 @@ export async function runPullWithRegistry(args: string[], puller: Puller, write:
 
   const id = parsed.value.registry === "hf" ? `hf/${parsed.value.org}/${parsed.value.name}:${parsed.value.tag}` : `${parsed.value.name}:${parsed.value.tag}`;
   if (!force && readModel(id).ok) {
-    write(`✓ ${ref} already pulled — use helix pull --force to re-pull\n`);
+    write(`✓ ${ref} already pulled — use ollpaca pull --force to re-pull\n`);
     return 0;
   }
 
@@ -87,9 +87,9 @@ function isCliModelRef(ref: string): boolean {
 }
 
 function writePullUsage(write: Writer): void {
-  write("usage: helix pull hf://org/repo\n");
-  write("       helix pull llama3.2:3b\n");
-  write("       helix pull helix://agent:tag\n");
+  write("usage: ollpaca pull hf://org/repo\n");
+  write("       ollpaca pull llama3.2:3b\n");
+  write("       ollpaca pull helix://agent:tag\n");
 }
 
 function formatBytes(bytes: number): string {

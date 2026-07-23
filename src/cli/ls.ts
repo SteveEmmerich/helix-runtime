@@ -14,8 +14,8 @@ export function runLsWithStore(readModels: () => Result<ModelManifest[]>, write:
 
   if (result.value.length === 0) {
     write("No models pulled yet.");
-    write("Try: helix pull llama3.2:3b");
-    write("     helix pull hf://Qwen/Qwen2.5-Coder-7B-Instruct-GGUF");
+    write("Try: ollpaca pull llama3.2:3b");
+    write("     ollpaca pull hf://Qwen/Qwen2.5-Coder-7B-Instruct-GGUF");
     return 0;
   }
 

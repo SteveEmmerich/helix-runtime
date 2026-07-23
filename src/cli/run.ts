@@ -5,14 +5,14 @@ export async function runRun(args: string[]): Promise<number> {
   const model = options.model;
   const prompt = options.prompt;
   if (!model || !prompt) {
-    console.error("error: usage helix run <model> <prompt>");
+    console.error("error: usage ollpaca run <model> <prompt>");
     return 1;
   }
 
   const port = Number(process.env.HELIX_PORT ?? "11434");
   const version = await tryVersion(port);
   if (!version.ok) {
-    console.error("⬡ Starting Helix server...");
+    console.error("⬡ Starting Ollpaca server...");
     start();
   }
 
@@ -24,7 +24,7 @@ export async function runRun(args: string[]): Promise<number> {
         console.error(`error: model "${model}" not available`);
       } else {
         console.error(`error: model "${model}" not found locally`);
-        console.error(`run: helix pull ${model}`);
+        console.error(`run: ollpaca pull ${model}`);
       }
       return 1;
     }

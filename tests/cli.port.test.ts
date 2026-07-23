@@ -7,9 +7,14 @@ describe("cli port checks", () => {
     expect(result).toEqual({ ok: true, value: "available" });
   });
 
-  test("detects helix server", async () => {
+  test("detects ollpaca server", async () => {
+    const result = await checkPortStatus(11434, deps({ connect: true, body: { name: "ollpaca", version: "0.1.0" } }));
+    expect(result).toEqual({ ok: true, value: "ollpaca" });
+  });
+
+  test("treats legacy helix identity as the same server", async () => {
     const result = await checkPortStatus(11434, deps({ connect: true, body: { name: "helix", version: "0.1.0" } }));
-    expect(result).toEqual({ ok: true, value: "helix" });
+    expect(result).toEqual({ ok: true, value: "ollpaca" });
   });
 
   test("detects another HTTP service", async () => {
@@ -23,18 +28,18 @@ describe("cli port checks", () => {
   });
 
   test("serve messages distinguish conflicts", () => {
-    expect(servePortMessages("helix", 11434)).toEqual(["helix is already running on port 11434", "run: helix doctor  to check status"]);
+    expect(servePortMessages("ollpaca", 11434)).toEqual(["ollpaca is already running on port 11434", "run: ollpaca doctor  to check status"]);
     expect(servePortMessages("other-service", 11434)).toEqual([
       "error: port 11434 is in use by another service (Ollama or other)",
       "stop it first: ollama stop",
-      "or run helix on a different port: HELIX_PORT=11435 helix serve",
+      "or run ollpaca on a different port: HELIX_PORT=11435 ollpaca serve",
     ]);
     expect(servePortMessages("unknown-process", 11434)).toEqual(["error: port 11434 is in use by an unknown process", "try: lsof -i :11434  to identify it"]);
   });
 
   test("doctor result distinguishes port statuses", () => {
     expect(doctorPortResult("available")).toEqual({ ok: true, value: "available" });
-    expect(doctorPortResult("helix")).toEqual({ ok: true, value: "helix already serving" });
+    expect(doctorPortResult("ollpaca")).toEqual({ ok: true, value: "ollpaca already serving" });
     expect(doctorPortResult("other-service")).toEqual({ ok: false, error: new Error("in use by another service (ollama stop)") });
     expect(doctorPortResult("unknown-process")).toEqual({ ok: false, error: new Error("in use by unknown process") });
   });

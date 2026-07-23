@@ -1,6 +1,6 @@
 import type { Result } from "../types";
 
-export type PortStatus = "available" | "helix" | "other-service" | "unknown-process";
+export type PortStatus = "available" | "ollpaca" | "other-service" | "unknown-process";
 
 type PortCheckDeps = {
   connect: (port: number) => Promise<Result<void>>;
@@ -19,8 +19,8 @@ export async function checkPortStatus(port: number, deps: PortCheckDeps = defaul
   }
 
   const body = version.value as { name?: unknown; version?: unknown };
-  if (body.name === "helix") {
-    return { ok: true, value: "helix" };
+  if (body.name === "ollpaca" || body.name === "helix") {
+    return { ok: true, value: "ollpaca" };
   }
   if (typeof body.version === "string") {
     return { ok: true, value: "other-service" };
@@ -29,14 +29,14 @@ export async function checkPortStatus(port: number, deps: PortCheckDeps = defaul
 }
 
 export function servePortMessages(status: Exclude<PortStatus, "available">, port: number): string[] {
-  if (status === "helix") {
-    return [`helix is already running on port ${port}`, "run: helix doctor  to check status"];
+  if (status === "ollpaca") {
+    return [`ollpaca is already running on port ${port}`, "run: ollpaca doctor  to check status"];
   }
   if (status === "other-service") {
     return [
       `error: port ${port} is in use by another service (Ollama or other)`,
       "stop it first: ollama stop",
-      `or run helix on a different port: HELIX_PORT=${port + 1} helix serve`,
+      `or run ollpaca on a different port: HELIX_PORT=${port + 1} ollpaca serve`,
     ];
   }
   return [`error: port ${port} is in use by an unknown process`, `try: lsof -i :${port}  to identify it`];
@@ -46,8 +46,8 @@ export function doctorPortResult(status: PortStatus): Result<string> {
   if (status === "available") {
     return { ok: true, value: "available" };
   }
-  if (status === "helix") {
-    return { ok: true, value: "helix already serving" };
+  if (status === "ollpaca") {
+    return { ok: true, value: "ollpaca already serving" };
   }
   if (status === "other-service") {
     return { ok: false, error: new Error("in use by another service (ollama stop)") };

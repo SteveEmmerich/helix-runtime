@@ -1,52 +1,54 @@
-# helix-runtime
+# ollpaca-runtime
 
-Local LLM inference server by Ozystudio. Drop-in Ollama replacement
-with OpenAI compat and Helix-native agent API.
+Local LLM inference server by WTI. Drop-in Ollama replacement
+with OpenAI compat and the Helix-native agent API.
 
 ## Quick Start
 
 ```bash
-# If Ollama is running, stop it first (helix uses the same port)
+# If Ollama is running, stop it first (ollpaca uses the same port)
 ollama stop
 
 # Pull a model
-helix pull llama3.2:3b
+ollpaca pull llama3.2:3b
 
 # Start the server
-helix serve
+ollpaca serve
 
 # Or run on a different port alongside Ollama
-HELIX_PORT=11435 helix serve
+HELIX_PORT=11435 ollpaca serve
 ```
 
 ## Open WebUI
 
 Point Open WebUI at http://localhost:11434 (or your custom port).
-Helix is fully Ollama-compatible — no other configuration needed.
+Ollpaca is fully Ollama-compatible — no other configuration needed.
 
 ## Commands
 
 | Command | Description |
 |---------|-------------|
-| helix serve | Start inference server on port 11434 |
-| helix pull <model> | Pull a model from Ollama or HuggingFace |
-| helix ls | List local models |
-| helix run <model> "prompt" | Run a one-shot inference |
-| helix doctor | Preflight system check |
-| helix push <agent> | Push agent to Helixcloud (coming soon) |
+| ollpaca serve | Start inference server on port 11434 |
+| ollpaca pull <model> | Pull a model from Ollama or HuggingFace |
+| ollpaca ls | List local models |
+| ollpaca run <model> "prompt" | Run a one-shot inference |
+| ollpaca agent | Agent shell entrypoint (Phase 1 stub) |
+| ollpaca launch [target] | Generic integration launcher (Phase 1 stub) |
+| ollpaca doctor | Preflight system check |
+| ollpaca push <agent> | Push an agent to Helix cloud (coming soon) |
 
 ## Model Sources
 
 ```bash
 # Ollama registry
-helix pull llama3.2:3b
-helix pull qwen2.5-coder:7b
+ollpaca pull llama3.2:3b
+ollpaca pull qwen2.5-coder:7b
 
 # HuggingFace GGUF
-helix pull hf://Qwen/Qwen2.5-Coder-7B-Instruct-GGUF
+ollpaca pull hf://Qwen/Qwen2.5-Coder-7B-Instruct-GGUF
 
 # Helix registry (coming soon)
-helix pull helix://researcher:latest
+ollpaca pull helix://researcher:latest
 ```
 
 ## Environment Variables
@@ -73,10 +75,10 @@ file $(which bun)   # must say arm64
 bun run node-llama-cpp download
 
 # 4. Run preflight check
-helix doctor
+ollpaca doctor
 
 # 5. Restart
-helix serve
+ollpaca serve
 ```
 
 If `arch` returns `i386`, your terminal is running under Rosetta.
@@ -90,10 +92,10 @@ curl -fsSL https://bun.sh/install | bash
 
 ```bash
 ollama stop
-helix serve
+ollpaca serve
 
 # or run alongside Ollama on a different port
-HELIX_PORT=11435 helix serve
+HELIX_PORT=11435 ollpaca serve
 ```
 
 ## Tests

@@ -1,4 +1,6 @@
+import { runAgent } from "./agent";
 import { runDoctor } from "./doctor";
+import { runLaunch } from "./launch";
 import { runLs } from "./ls";
 import { runPs } from "./ps";
 import { runPull } from "./pull";
@@ -21,6 +23,10 @@ async function route(commandName: string | undefined, args: string[]): Promise<n
       return runDoctor();
     case "run":
       return runRun(args);
+    case "agent":
+      return runAgent();
+    case "launch":
+      return runLaunch(args);
     case "pull":
       return runPull(args);
     case "push":
@@ -36,13 +42,15 @@ async function route(commandName: string | undefined, args: string[]): Promise<n
 }
 
 function printHelp(): void {
-  console.log("Helix by Ozystudio");
+  console.log("Ollpaca by WTI");
   console.log("");
-  console.log("Usage: helix <command> [args]");
+  console.log("Usage: ollpaca <command> [args]");
   console.log("");
   console.log("Commands:");
   console.log("  serve              Start the local inference server");
   console.log("  doctor             Run preflight checks");
+  console.log("  agent              Start agent mode (Phase 1 stub)");
+  console.log("  launch [target]    Launch/configure an integration (Phase 1 stub)");
   console.log("  pull <ref>         Pull a model");
   console.log("  run <model> <text> Run a prompt");
   console.log("  ls                 List local models");

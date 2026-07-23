@@ -9,7 +9,7 @@ describe("cli doctor", () => {
     const code = await runDoctorWithDeps(deps({ output, models: [model()] }));
 
     expect(code).toBe(0);
-    expect(output[0]).toBe("helix doctor");
+    expect(output[0]).toBe("ollpaca doctor");
     expect(output).toContain("✓ Bun runtime        1.3.2");
     expect(output).toContain("✓ Architecture       arm64");
     expect(output).toContain("✓ Backend            metal (Apple Silicon)");
@@ -25,8 +25,8 @@ describe("cli doctor", () => {
     expect(code).toBe(1);
     expect(output).toContain("✓ Architecture       arm64");
     expect(output).toContain("✗ node-llama-cpp     missing");
-    expect(output).toContain("✗ No models pulled   run: helix pull llama3.2:3b");
-    expect(output.at(-1)).toBe("2 issues found. Run helix pull to get started.");
+    expect(output).toContain("✗ No models pulled   run: ollpaca pull llama3.2:3b");
+    expect(output.at(-1)).toBe("2 issues found. Run ollpaca pull to get started.");
   });
 
   test("backend failure path", async () => {
@@ -61,12 +61,12 @@ describe("cli doctor", () => {
     expect(output).toContain("✗ Port 11434         in use by another service (ollama stop)");
   });
 
-  test("port success path when helix is already serving", async () => {
+  test("port success path when ollpaca is already serving", async () => {
     const output: string[] = [];
-    const code = await runDoctorWithDeps(deps({ output, models: [model()], port: { ok: true, value: "helix" } }));
+    const code = await runDoctorWithDeps(deps({ output, models: [model()], port: { ok: true, value: "ollpaca" } }));
 
     expect(code).toBe(0);
-    expect(output).toContain("✓ Port 11434         helix already serving");
+    expect(output).toContain("✓ Port 11434         ollpaca already serving");
   });
 
   test("binary missing path", async () => {

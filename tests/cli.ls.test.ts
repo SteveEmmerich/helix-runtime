@@ -8,7 +8,7 @@ describe("cli ls", () => {
     const code = runLsWithStore(() => ({ ok: true, value: [] }), (line) => output.push(line), now());
 
     expect(code).toBe(0);
-    expect(output).toEqual(["No models pulled yet.", "Try: helix pull llama3.2:3b", "     helix pull hf://Qwen/Qwen2.5-Coder-7B-Instruct-GGUF"]);
+    expect(output).toEqual(["No models pulled yet.", "Try: ollpaca pull llama3.2:3b", "     ollpaca pull hf://Qwen/Qwen2.5-Coder-7B-Instruct-GGUF"]);
   });
 
   test("populated manifest prints formatted table", () => {

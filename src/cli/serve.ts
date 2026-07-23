@@ -58,7 +58,7 @@ function reportCrash(error: unknown): void {
   console.error(message);
   console.error("✗ Inference engine crashed");
   console.error("This is usually a node-llama-cpp native build issue.");
-  console.error("Run: helix doctor");
+  console.error("Run: ollpaca doctor");
   console.error("Try: bun run node-llama-cpp download");
-  console.error("Then restart: helix serve");
+  console.error("Then restart: ollpaca serve");
 }

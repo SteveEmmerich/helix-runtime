@@ -33,7 +33,7 @@ describe("cli run", () => {
     globalThis.fetch = mock(async (input: RequestInfo | URL, init?: RequestInit) => {
       calls.push({ url: String(input), init });
       if (String(input).endsWith("/api/version")) {
-        return Response.json({ version: "0.1.0", name: "helix" });
+        return Response.json({ version: "0.1.0", name: "ollpaca" });
       }
       return new Response(
         'data: {"choices":[{"delta":{"content":"Hello"}}]}\n\n' +
@@ -56,7 +56,7 @@ describe("cli run", () => {
     globalThis.fetch = mock(async (input: RequestInfo | URL, init?: RequestInit) => {
       calls.push({ url: String(input), init });
       if (String(input).endsWith("/api/version")) {
-        return Response.json({ version: "0.1.0", name: "helix" });
+        return Response.json({ version: "0.1.0", name: "ollpaca" });
       }
       return new Response(
         'data: {"choices":[{"delta":{"content":"Hello"}}]}\n\n' +
@@ -78,7 +78,7 @@ describe("cli run", () => {
   test("remote 404 prints hosted model guidance", async () => {
     globalThis.fetch = mock(async (input: RequestInfo | URL) => {
       if (String(input).endsWith("/api/version")) {
-        return Response.json({ version: "0.1.0", name: "helix" });
+        return Response.json({ version: "0.1.0", name: "ollpaca" });
       }
       return new Response(JSON.stringify({ error: { message: "model not found" } }), { status: 404 });
     }) as unknown as typeof fetch;

@@ -1,5 +1,5 @@
-// PHASE-STUB: Phase 4 — helix push will publish to Helixcloud.
+// PHASE-STUB: Phase 4 — ollpaca push will publish to Helix cloud services.
 export function runPush(_args: string[]): number {
-  console.error("helix push is not implemented in Phase 1");
+  console.error("ollpaca push is not implemented in Phase 1");
   return 1;
 }

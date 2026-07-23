@@ -57,13 +57,13 @@ describe("Ollama compatibility API", () => {
   test("GET /api/version returns version", async () => {
     const { createServer } = await import("../src/server");
     const res = await createServer().handle(new Request("http://localhost/api/version"));
-    expect(await res.json()).toMatchObject({ version: "0.1.0", name: "helix" });
+    expect(await res.json()).toMatchObject({ version: "0.1.0", name: "ollpaca" });
   });
 
   test("GET / returns root health", async () => {
     const { createServer } = await import("../src/server");
     const res = await createServer().handle(new Request("http://localhost/"));
-    expect(await res.json()).toMatchObject({ status: "ok", name: "helix", version: "0.1.0" });
+    expect(await res.json()).toMatchObject({ status: "ok", name: "ollpaca", version: "0.1.0" });
   });
 
   test("POST /api/chat has Open WebUI streaming headers", async () => {

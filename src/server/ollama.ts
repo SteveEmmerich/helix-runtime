@@ -34,7 +34,7 @@ const toolSchema = t.Object({
 });
 
 export const ollamaRoutes = new Elysia({ prefix: "/api" })
-  .get("/version", () => ({ version: "0.1.0", name: "helix" }))
+  .get("/version", () => ({ version: "0.1.0", name: "ollpaca" }))
   .post(
     "/chat",
     async ({ body, request, set }) => {

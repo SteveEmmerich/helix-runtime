@@ -14,16 +14,16 @@ describe("CLI e2e", () => {
     }
   });
 
-  test("helix ls empty state", async () => {
+  test("ollpaca ls empty state", async () => {
     const home = freshHome();
     const result = await runCli(["ls"], home);
 
     expect(result.exitCode).toBe(0);
     expect(result.stdout).toContain("No models pulled yet");
-    expect(result.stdout).toContain("helix pull");
+    expect(result.stdout).toContain("ollpaca pull");
   });
 
-  test("helix ls with models", async () => {
+  test("ollpaca ls with models", async () => {
     const home = freshHome();
     seedModel(home);
     const result = await runCli(["ls"], home);
@@ -34,7 +34,7 @@ describe("CLI e2e", () => {
     expect(result.stdout).toContain("ollama");
   });
 
-  test("helix doctor all green", async () => {
+  test("ollpaca doctor all green", async () => {
     const output: string[] = [];
     const code = await runDoctorWithDeps({
       bunVersion: "1.3.2",
@@ -55,16 +55,16 @@ describe("CLI e2e", () => {
     expect(output.join("\n")).not.toContain("✗");
   });
 
-  test("helix doctor model missing", async () => {
+  test("ollpaca doctor model missing", async () => {
     const home = freshHome();
     const result = await runCli(["doctor"], home);
 
     expect(result.exitCode).toBe(1);
     expect(result.stdout).toContain("✗");
-    expect(result.stdout).toContain("helix pull");
+    expect(result.stdout).toContain("ollpaca pull");
   });
 
-  test("helix pull malformed ref", async () => {
+  test("ollpaca pull malformed ref", async () => {
     const home = freshHome();
     const result = await runCli(["pull", "badref"], home);
 
