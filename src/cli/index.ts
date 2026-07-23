@@ -50,9 +50,9 @@ function printHelp(): void {
   console.log("  serve              Start the local inference server");
   console.log("  doctor             Run preflight checks");
   console.log("  agent              Start agent mode (Phase 1 stub)");
-  console.log("  launch [target]    Launch/configure an integration (Phase 1 stub)");
+  console.log("  launch [target]    Launch/configure an integration target");
   console.log("  pull <ref>         Pull a model");
-  console.log("  run <model> <text> Run a prompt");
+  console.log("  run <model> [text] Run a prompt or start an interactive chat");
   console.log("  ls                 List local models");
   console.log("  push <agent>       Push an agent (not implemented)");
   console.log("  ps                 List running agents (not implemented)");

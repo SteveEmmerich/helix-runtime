@@ -31,11 +31,28 @@ Ollpaca is fully Ollama-compatible — no other configuration needed.
 | ollpaca serve | Start inference server on port 11434 |
 | ollpaca pull <model> | Pull a model from Ollama or HuggingFace |
 | ollpaca ls | List local models |
-| ollpaca run <model> "prompt" | Run a one-shot inference |
+| ollpaca run <model> ["prompt"] | Run one prompt or start an interactive chat |
 | ollpaca agent | Agent shell entrypoint (Phase 1 stub) |
-| ollpaca launch [target] | Generic integration launcher (Phase 1 stub) |
+| ollpaca launch [target] | Generic integration launcher |
 | ollpaca doctor | Preflight system check |
 | ollpaca push <agent> | Push an agent to Helix cloud (coming soon) |
+
+## Launch Targets
+
+`ollpaca launch` is generic by design. It lists configured targets and
+launches them through the same code path whether they are first-party or
+third-party.
+
+```bash
+# List known targets
+ollpaca launch
+
+# Launch a configured target
+ollpaca launch helix-agent
+```
+
+Targets can be registered in `~/.helix/launch-targets.json`. Built-in
+discovery also checks local workspaces for `helix-agent` during development.
 
 ## Model Sources
 
