@@ -1,34 +1,86 @@
 import { start } from "../server";
 
 export async function runRun(args: string[]): Promise<number> {
+  return runRunWithDeps(args, defaultDeps());
+}
+
+type RunDeps = {
+  tryVersion: (port: number) => Promise<{ ok: true } | { ok: false }>;
+  startServer: () => void;
+  postPrompt: (port: number, model: string, prompt: string, routeHeader?: "helix-cloud" | "ollama-remote") => Promise<Response>;
+  readLine: () => Promise<string | null>;
+  writeStdout: (chunk: string) => void;
+  writeStderr: (chunk: string) => void;
+};
+
+export async function runRunWithDeps(args: string[], deps: RunDeps): Promise<number> {
   const options = parseRunArgs(args);
   const model = options.model;
   const prompt = options.prompt;
-  if (!model || !prompt) {
-    console.error("error: usage ollpaca run <model> <prompt>");
+  if (!model) {
+    deps.writeStderr("error: usage ollpaca run <model> [prompt]\n");
     return 1;
   }
 
   const port = Number(process.env.HELIX_PORT ?? "11434");
-  const version = await tryVersion(port);
+  const version = await deps.tryVersion(port);
   if (!version.ok) {
-    console.error("⬡ Starting Ollpaca server...");
-    start();
+    deps.writeStderr("⬡ Starting Ollpaca server...\n");
+    deps.startServer();
   }
 
-  const response = await tryPostPrompt(port, model, prompt, options.routeHeader);
+  if (!prompt) {
+    return interactiveRun(port, model, options.routeHeader, deps);
+  }
+
+  return streamPrompt(port, model, prompt, options.routeHeader, deps);
+}
+
+async function interactiveRun(
+  port: number,
+  model: string,
+  routeHeader: "helix-cloud" | "ollama-remote" | undefined,
+  deps: RunDeps,
+): Promise<number> {
+  while (true) {
+    const line = await deps.readLine();
+    if (line === null) {
+      return 0;
+    }
+    const prompt = line.trim();
+    if (!prompt) {
+      continue;
+    }
+    if (prompt === "exit" || prompt === "quit") {
+      return 0;
+    }
+    const code = await streamPrompt(port, model, prompt, routeHeader, deps);
+    if (code !== 0) {
+      return code;
+    }
+  }
+}
+
+async function streamPrompt(
+  port: number,
+  model: string,
+  prompt: string,
+  routeHeader: "helix-cloud" | "ollama-remote" | undefined,
+  deps: RunDeps,
+): Promise<number> {
+  const response = await deps.postPrompt(port, model, prompt, routeHeader);
 
   if (!response.ok || !response.body) {
     if (response.status === 404) {
-      if (options.routeHeader === "ollama-remote" || model.endsWith(":cloud")) {
-        console.error(`error: model "${model}" not available`);
+      if (routeHeader === "ollama-remote" || model.endsWith(":cloud")) {
+        deps.writeStderr(`error: model "${model}" not available\n`);
       } else {
-        console.error(`error: model "${model}" not found locally`);
-        console.error(`run: ollpaca pull ${model}`);
+        deps.writeStderr(`error: model "${model}" not found locally\n`);
+        deps.writeStderr(`run: ollpaca pull ${model}\n`);
       }
       return 1;
     }
-    console.error(`error: request failed (${response.status})`);
+    deps.writeStderr(`error: request failed (${response.status})\n`);
     return 1;
   }
 
@@ -51,13 +103,30 @@ export async function runRun(args: string[]): Promise<number> {
         const chunk = JSON.parse(part.slice(6));
         const token = chunk.choices?.[0]?.delta?.content;
         if (token) {
-          process.stdout.write(token);
+          deps.writeStdout(token);
         }
       }
     }
   }
-  process.stdout.write("\n");
+  deps.writeStdout("\n");
   return 0;
+}
+
+function defaultDeps(): RunDeps {
+  return {
+    tryVersion,
+    startServer: () => {
+      start();
+    },
+    postPrompt: tryPostPrompt,
+    readLine: readLineFromStdin,
+    writeStdout: (chunk: string) => {
+      process.stdout.write(chunk);
+    },
+    writeStderr: (chunk: string) => {
+      process.stderr.write(chunk);
+    },
+  };
 }
 
 function postPrompt(port: number, model: string, prompt: string, routeHeader?: "helix-cloud" | "ollama-remote"): Promise<Response> {
@@ -87,6 +156,11 @@ async function tryVersion(port: number): Promise<{ ok: true } | { ok: false }> {
   } catch {
     return { ok: false };
   }
+}
+
+async function readLineFromStdin(): Promise<string | null> {
+  const line = prompt("> ");
+  return Promise.resolve(line);
 }
 
 function parseRunArgs(args: string[]): { model: string; prompt: string; routeHeader?: "helix-cloud" | "ollama-remote" } {

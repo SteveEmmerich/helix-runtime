@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
-import { runRun } from "../src/cli/run";
+import { runRun, runRunWithDeps } from "../src/cli/run";
 
 describe("cli run", () => {
   const originalFetch = globalThis.fetch;
@@ -86,5 +86,74 @@ describe("cli run", () => {
     const code = await runRun(["kimi-k2.5:cloud", "say", "hi"]);
 
     expect(code).toBe(1);
+  });
+
+  test("interactive mode runs prompts until exit", async () => {
+    const prompts: string[] = [];
+    const code = await runRunWithDeps(
+      ["llama3.2:3b"],
+      {
+        tryVersion: async () => ({ ok: true }),
+        startServer: () => {
+          throw new Error("should not start server");
+        },
+        postPrompt: async (_port, model, prompt) => {
+          prompts.push(`${model}:${prompt}`);
+          return new Response(
+            'data: {"choices":[{"delta":{"content":"Hello"}}]}\n\n' +
+              'data: {"choices":[{"delta":{"content":" there"}}]}\n\n' +
+              'data: {"choices":[{"delta":{},"finish_reason":"stop"}]}\n\n' +
+              "data: [DONE]\n\n",
+            { headers: { "content-type": "text/event-stream" } },
+          );
+        },
+        readLine: async () => (prompts.length === 0 ? "hi" : "exit"),
+        writeStdout: (chunk) => {
+          stdout += chunk;
+        },
+        writeStderr: (chunk) => {
+          stderr += chunk;
+        },
+      },
+    );
+
+    expect(code).toBe(0);
+    expect(prompts).toEqual(["llama3.2:3b:hi"]);
+    expect(stdout).toContain("Hello there");
+    expect(stdout).toContain("\n");
+  });
+
+  test("interactive mode exits cleanly on quit without sending a prompt", async () => {
+    const prompts: string[] = [];
+    const code = await runRunWithDeps(
+      ["llama3.2:3b"],
+      {
+        tryVersion: async () => ({ ok: true }),
+        startServer: () => {
+          throw new Error("should not start server");
+        },
+        postPrompt: async (_port, model, prompt) => {
+          prompts.push(`${model}:${prompt}`);
+          return new Response(null, { status: 500 });
+        },
+        readLine: async () => "quit",
+        writeStdout: (chunk) => {
+          stdout += chunk;
+        },
+        writeStderr: (chunk) => {
+          stderr += chunk;
+        },
+      },
+    );
+
+    expect(code).toBe(0);
+    expect(prompts).toEqual([]);
+  });
+
+  test("usage message reflects optional prompt form", async () => {
+    const code = await runRun([]);
+
+    expect(code).toBe(1);
+    expect(stderr).toContain("error: usage ollpaca run <model> [prompt]");
   });
 });
