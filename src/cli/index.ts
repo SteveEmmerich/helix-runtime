@@ -49,7 +49,7 @@ function printHelp(): void {
   console.log("Commands:");
   console.log("  serve              Start the local inference server");
   console.log("  doctor             Run preflight checks");
-  console.log("  agent              Start agent mode (Phase 1 stub)");
+  console.log("  agent              Start the default agent target");
   console.log("  launch [target]    Launch/configure an integration target");
   console.log("  pull <ref>         Pull a model");
   console.log("  run <model> [text] Run a prompt or start an interactive chat");

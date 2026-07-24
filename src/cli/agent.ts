@@ -1,7 +1,33 @@
-// PHASE-STUB: Phase 3 — shared agent runtime lands after the runtime/API foundation is complete.
-export function runAgent(): number {
-  console.error("ollpaca agent is not available in Phase 1 yet");
-  console.error("run: ollpaca serve");
-  console.error("or:  ollpaca run <model> <prompt>");
-  return 1;
+import { runLaunch } from "./launch";
+
+type AgentDeps = {
+  runLaunch: (args: string[]) => Promise<number>;
+  writeStdout: (line: string) => void;
+  writeStderr: (line: string) => void;
+};
+
+export async function runAgent(): Promise<number> {
+  return runAgentWithDeps(defaultDeps());
+}
+
+export async function runAgentWithDeps(deps: AgentDeps): Promise<number> {
+  deps.writeStdout('Starting agent target "helix-agent"...\n');
+  const code = await deps.runLaunch(["helix-agent"]);
+  if (code !== 0) {
+    deps.writeStderr("error: agent target is not available\n");
+    deps.writeStderr("run: ollpaca launch\n");
+  }
+  return code;
+}
+
+function defaultDeps(): AgentDeps {
+  return {
+    runLaunch,
+    writeStdout: (line: string) => {
+      process.stdout.write(line);
+    },
+    writeStderr: (line: string) => {
+      process.stderr.write(line);
+    },
+  };
 }

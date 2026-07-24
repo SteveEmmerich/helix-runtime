@@ -1,26 +1,49 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { runAgent } from "../src/cli/agent";
+import { beforeEach, describe, expect, test } from "bun:test";
+import { runAgentWithDeps } from "../src/cli/agent";
 
 describe("cli agent", () => {
-  const originalError = console.error;
-  let output = "";
+  let stdout = "";
+  let stderr = "";
 
   beforeEach(() => {
-    output = "";
-    console.error = (...args: unknown[]) => {
-      output += `${args.join(" ")}\n`;
-    };
+    stdout = "";
+    stderr = "";
   });
 
-  afterEach(() => {
-    console.error = originalError;
+  test("launches helix-agent through the generic launch path", async () => {
+    const launches: string[][] = [];
+    const code = await runAgentWithDeps({
+      runLaunch: async (args: string[]) => {
+        launches.push(args);
+        return 0;
+      },
+      writeStdout: (line: string) => {
+        stdout += line;
+      },
+      writeStderr: (line: string) => {
+        stderr += line;
+      },
+    });
+
+    expect(code).toBe(0);
+    expect(launches).toEqual([["helix-agent"]]);
+    expect(stdout).toContain('Starting agent target "helix-agent"...');
+    expect(stderr).toBe("");
   });
 
-  test("prints a phase-appropriate stub message", () => {
-    const code = runAgent();
+  test("surfaces generic launch failures with a helpful fallback hint", async () => {
+    const code = await runAgentWithDeps({
+      runLaunch: async () => 1,
+      writeStdout: (line: string) => {
+        stdout += line;
+      },
+      writeStderr: (line: string) => {
+        stderr += line;
+      },
+    });
 
     expect(code).toBe(1);
-    expect(output).toContain("ollpaca agent is not available in Phase 1");
-    expect(output).toContain("run: ollpaca serve");
+    expect(stderr).toContain("agent target is not available");
+    expect(stderr).toContain("run: ollpaca launch");
   });
 });
