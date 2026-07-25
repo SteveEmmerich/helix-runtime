@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { runLaunchWithDeps } from "../src/cli/launch";
+import { discoverWorkspaceTargets, runLaunchWithDeps } from "../src/cli/launch";
 
 let stdout = "";
 let stderr = "";
+const tempWorkspaces: string[] = [];
 
 describe("cli launch", () => {
 
@@ -11,7 +12,11 @@ describe("cli launch", () => {
     stderr = "";
   });
 
-  afterEach(() => {});
+  afterEach(() => {
+    for (const workspace of tempWorkspaces.splice(0)) {
+      Bun.spawnSync(["rm", "-rf", workspace]);
+    }
+  });
 
   test("lists available launch targets when no target is provided", async () => {
     const code = await runLaunchWithDeps([], deps());
@@ -63,6 +68,71 @@ describe("cli launch", () => {
     expect(code).toBe(1);
     expect(stderr).toContain("missing workspace");
   });
+
+  test("discovers workspace launch manifest targets", async () => {
+    const workspace = tempWorkspace("launch-manifest");
+    await Bun.write(
+      `${workspace}/ollpaca-launch.json`,
+      JSON.stringify({
+        targets: [
+          {
+            id: "helix-agent",
+            name: "Helix-Agent",
+            description: "First-party agent target",
+            command: ["bun", "run", "scripts/launch.ts"],
+          },
+        ],
+      }),
+    );
+
+    const result = await discoverWorkspaceTargets(
+      [{ workspace, fallback: target("legacy", ["bun", "run", "scripts/launch.ts"]) }],
+      {
+        fileExists: async (path: string) => await Bun.file(path).exists(),
+        readText: async (path: string) => await Bun.file(path).text(),
+      },
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      return;
+    }
+    expect(result.value).toEqual([
+      {
+        id: "helix-agent",
+        name: "Helix-Agent",
+        description: "First-party agent target",
+        command: ["bun", "run", "scripts/launch.ts"],
+        cwd: workspace,
+      },
+    ]);
+  });
+
+  test("falls back to workspace heuristic when manifest is absent", async () => {
+    const workspace = tempWorkspace("launch-fallback");
+    await Bun.write(`${workspace}/scripts-launch-placeholder`, "ok");
+
+    const result = await discoverWorkspaceTargets(
+      [{ workspace, fallback: target("helix-agent", ["bun", "run", "scripts/launch.ts"]) }],
+      {
+        fileExists: async (path: string) => path === `${workspace}/scripts/launch.ts`,
+        readText: async () => "",
+      },
+    );
+
+    expect(result).toEqual({
+      ok: true,
+      value: [
+        {
+          id: "helix-agent",
+          name: "helix-agent",
+          description: "helix-agent target",
+          command: ["bun", "run", "scripts/launch.ts"],
+          cwd: workspace,
+        },
+      ],
+    });
+  });
 });
 
 function deps(options?: {
@@ -102,4 +172,11 @@ function target(id: string, command: string[], cwd?: string): LaunchTarget {
     command,
     cwd,
   };
+}
+
+function tempWorkspace(prefix: string): string {
+  const workspace = `${import.meta.dir}/tmp-${prefix}-${crypto.randomUUID()}`;
+  Bun.spawnSync(["mkdir", "-p", workspace]);
+  tempWorkspaces.push(workspace);
+  return workspace;
 }

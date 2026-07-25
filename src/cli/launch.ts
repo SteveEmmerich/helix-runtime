@@ -10,6 +10,16 @@ export type LaunchTarget = {
   configureHint?: string;
 };
 
+type WorkspaceTargetCandidate = {
+  workspace: string;
+  fallback: LaunchTarget;
+};
+
+type WorkspaceDiscoveryDeps = {
+  fileExists: (path: string) => Promise<boolean>;
+  readText: (path: string) => Promise<string>;
+};
+
 type LaunchDeps = {
   loadTargets: () => Promise<Result<LaunchTarget[]>>;
   spawnLaunch: (cmd: string[], cwd?: string) => Promise<Result<number>>;
@@ -60,6 +70,34 @@ export async function runLaunchWithDeps(args: string[], deps: LaunchDeps): Promi
   return launched.value;
 }
 
+export async function discoverWorkspaceTargets(
+  candidates: WorkspaceTargetCandidate[],
+  deps: WorkspaceDiscoveryDeps,
+): Promise<Result<LaunchTarget[]>> {
+  const discovered: LaunchTarget[] = [];
+
+  for (const candidate of candidates) {
+    const manifestPath = `${candidate.workspace}/ollpaca-launch.json`;
+    if (await deps.fileExists(manifestPath)) {
+      const manifestTargets = await loadManifestTargets(candidate.workspace, manifestPath, deps);
+      if (!manifestTargets.ok) {
+        return manifestTargets;
+      }
+      discovered.push(...manifestTargets.value);
+      continue;
+    }
+
+    if (await deps.fileExists(`${candidate.workspace}/scripts/launch.ts`)) {
+      discovered.push({
+        ...candidate.fallback,
+        cwd: candidate.workspace,
+      });
+    }
+  }
+
+  return { ok: true, value: dedupeTargets(discovered) };
+}
+
 function defaultDeps(): LaunchDeps {
   return {
     loadTargets,
@@ -79,9 +117,17 @@ async function loadTargets(): Promise<Result<LaunchTarget[]>> {
     return fileTargets;
   }
 
+  const workspaceTargets = await discoverWorkspaceTargets(workspaceCandidates(), {
+    fileExists: async (path: string) => await Bun.file(path).exists(),
+    readText: async (path: string) => await Bun.file(path).text(),
+  });
+  if (!workspaceTargets.ok) {
+    return workspaceTargets;
+  }
+
   return {
     ok: true,
-    value: dedupeTargets([...builtInTargets(), ...fileTargets.value]),
+    value: dedupeTargets([...workspaceTargets.value, ...fileTargets.value]),
   };
 }
 
@@ -105,6 +151,39 @@ async function loadTargetsFromFile(): Promise<Result<LaunchTarget[]>> {
         return target;
       }
       targets.push(target.value);
+    }
+    return { ok: true, value: targets };
+  } catch (error) {
+    return { ok: false, error: toError(error) };
+  }
+}
+
+async function loadManifestTargets(
+  workspace: string,
+  manifestPath: string,
+  deps: WorkspaceDiscoveryDeps,
+): Promise<Result<LaunchTarget[]>> {
+  try {
+    const parsed = JSON.parse(await deps.readText(manifestPath)) as unknown;
+    if (!parsed || typeof parsed !== "object") {
+      return { ok: false, error: new Error(`invalid launch manifest: ${manifestPath}`) };
+    }
+
+    const record = parsed as Record<string, unknown>;
+    if (!Array.isArray(record.targets)) {
+      return { ok: false, error: new Error(`launch manifest must include a targets array: ${manifestPath}`) };
+    }
+
+    const targets: LaunchTarget[] = [];
+    for (const item of record.targets) {
+      const target = normalizeTarget(item);
+      if (!target.ok) {
+        return target;
+      }
+      targets.push({
+        ...target.value,
+        cwd: target.value.cwd ?? workspace,
+      });
     }
     return { ok: true, value: targets };
   } catch (error) {
@@ -149,71 +228,54 @@ function normalizeTarget(input: unknown): Result<LaunchTarget> {
   };
 }
 
-function builtInTargets(): LaunchTarget[] {
+function workspaceCandidates(): WorkspaceTargetCandidate[] {
   return [
-    resolveWorkspaceTarget(
-      "helix-agent",
-      "Helix-Agent",
-      "First-party autonomous agent shell",
+    ...workspaceFallbackCandidates(
+      fallbackTarget(
+        "helix-agent",
+        "Helix-Agent",
+        "First-party autonomous agent shell",
+        "Set OLLPACA_HELIX_AGENT_PATH to a Helix-Agent workspace to launch it locally.",
+      ),
       process.env.OLLPACA_HELIX_AGENT_PATH,
-      [
-        `${process.cwd()}/../helix-agent`,
-        `${process.cwd()}/../helix-adk`,
-        `${process.cwd()}/../helix-adk-agent-rename`,
-      ],
-      "Set OLLPACA_HELIX_AGENT_PATH to a Helix-Agent workspace to launch it locally.",
+      [`${process.cwd()}/../helix-agent`, `${process.cwd()}/../helix-adk`, `${process.cwd()}/../helix-adk-agent-rename`],
     ),
-    resolveWorkspaceTarget(
-      "openclaw",
-      "OpenClaw",
-      "External agent target registered through the same launch path",
+    ...workspaceFallbackCandidates(
+      fallbackTarget(
+        "openclaw",
+        "OpenClaw",
+        "External agent target registered through the same launch path",
+        "Register external targets in ~/.helix/launch-targets.json or set OLLPACA_OPENCLAW_PATH.",
+      ),
       process.env.OLLPACA_OPENCLAW_PATH,
       [`${process.cwd()}/../openclaw`],
-      "Register external targets in ~/.helix/launch-targets.json or set OLLPACA_OPENCLAW_PATH.",
     ),
   ];
 }
 
-function resolveWorkspaceTarget(
-  id: string,
-  name: string,
-  description: string,
+function workspaceFallbackCandidates(
+  fallback: LaunchTarget,
   explicitPath: string | undefined,
   candidates: string[],
-  configureHint: string,
-): LaunchTarget {
-  const workspace = findLaunchWorkspace(explicitPath, candidates);
-  if (!workspace.ok || !workspace.value) {
-    return { id, name, description, configureHint };
+): WorkspaceTargetCandidate[] {
+  const list: WorkspaceTargetCandidate[] = [];
+  if (explicitPath) {
+    list.push({ workspace: explicitPath, fallback });
   }
+  for (const candidate of candidates) {
+    list.push({ workspace: candidate, fallback });
+  }
+  return list;
+}
 
+function fallbackTarget(id: string, name: string, description: string, configureHint: string): LaunchTarget {
   return {
     id,
     name,
     description,
-    cwd: workspace.value,
     command: ["bun", "run", "scripts/launch.ts"],
+    configureHint,
   };
-}
-
-function findLaunchWorkspace(explicitPath: string | undefined, candidates: string[]): Result<string | undefined> {
-  if (explicitPath) {
-    return hasLaunchScript(explicitPath)
-      ? { ok: true, value: explicitPath }
-      : { ok: true, value: undefined };
-  }
-
-  for (const candidate of candidates) {
-    if (hasLaunchScript(candidate)) {
-      return { ok: true, value: candidate };
-    }
-  }
-
-  return { ok: true, value: undefined };
-}
-
-function hasLaunchScript(workspace: string): boolean {
-  return Bun.file(`${workspace}/scripts/launch.ts`).size > 0;
 }
 
 function dedupeTargets(targets: LaunchTarget[]): LaunchTarget[] {
