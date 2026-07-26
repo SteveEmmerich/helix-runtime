@@ -75,12 +75,26 @@ describe("cli doctor", () => {
       deps({
         output,
         models: [model()],
-        binary: { ok: false, error: new Error("not found — run: bun run node-llama-cpp download") },
+        binary: { ok: false, error: new Error("not found — run: bun install") },
       }),
     );
 
     expect(code).toBe(1);
-    expect(output).toContain("✗ llama.cpp binary   not found — run: bun run node-llama-cpp download");
+    expect(output).toContain("✗ llama.cpp binary   not found — run: bun install");
+  });
+
+  test("binary missing optional package path", async () => {
+    const output: string[] = [];
+    const code = await runDoctorWithDeps(
+      deps({
+        output,
+        models: [model()],
+        binary: { ok: false, error: new Error("optional package missing (@node-llama-cpp/mac-arm64-metal) — run: bun install") },
+      }),
+    );
+
+    expect(code).toBe(1);
+    expect(output).toContain("✗ llama.cpp binary   optional package missing (@node-llama-cpp/mac-arm64-metal) — run: bun install");
   });
 
   test("wrong architecture under Rosetta path", async () => {

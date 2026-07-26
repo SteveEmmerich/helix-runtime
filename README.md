@@ -88,8 +88,8 @@ arch   # must be arm64, not i386
 # 2. Check Bun architecture
 file $(which bun)   # must say arm64
 
-# 3. Force download the correct prebuilt binary
-bun run node-llama-cpp download
+# 3. Reinstall with optional native binaries enabled
+bun install
 
 # 4. Run preflight check
 ollpaca doctor

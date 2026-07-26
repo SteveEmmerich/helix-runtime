@@ -59,6 +59,6 @@ function reportCrash(error: unknown): void {
   console.error("✗ Inference engine crashed");
   console.error("This is usually a node-llama-cpp native build issue.");
   console.error("Run: ollpaca doctor");
-  console.error("Try: bun run node-llama-cpp download");
+  console.error("Try: bun install");
   console.error("Then restart: ollpaca serve");
 }

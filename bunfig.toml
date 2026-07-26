@@ -1,6 +1,6 @@
 [install]
 exact = true
-optional = false
+optional = true
 
 [run]
 bun = true

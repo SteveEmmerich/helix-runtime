@@ -6,6 +6,9 @@ const loadLlamaModel = mock(async () => ({
     getSequence: mock(() => ({})),
   })),
 }));
+const getLlamaMock = mock(async (_options?: unknown) => ({
+  loadModel: loadLlamaModel,
+}));
 
 let promptShouldReject = false;
 let useTokenIds = false;
@@ -46,9 +49,7 @@ const LlamaChatSession = mock(function LlamaChatSession() {
 });
 
 mock.module("node-llama-cpp", () => ({
-  getLlama: async () => ({
-    loadModel: loadLlamaModel,
-  }),
+  getLlama: getLlamaMock,
   LlamaChatSession,
 }));
 
@@ -59,6 +60,7 @@ describe("inference engine", () => {
   afterEach(async () => {
     await rm(home);
     loadLlamaModel.mockClear();
+    getLlamaMock.mockClear();
     promptMock.mockClear();
     LlamaChatSession.mockClear();
     promptOptionsSeen.length = 0;
@@ -87,6 +89,24 @@ describe("inference engine", () => {
     expect(first.ok).toBe(true);
     expect(second.ok).toBe(true);
     expect(loadLlamaModel).toHaveBeenCalledTimes(1);
+  });
+
+  test("loadModel disables source-build fallback for metal", async () => {
+    await mkdir(home);
+    await Bun.write(modelPath, "fake");
+    const { loadModel } = await importActualEngine();
+
+    const result = await loadModel(modelPath);
+
+    expect(result.ok).toBe(true);
+    expect(getLlamaMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        gpu: "metal",
+        build: "never",
+        skipDownload: true,
+        usePrebuiltBinaries: true,
+      }),
+    );
   });
 
   test("complete yields chunks in order", async () => {
@@ -174,6 +194,17 @@ describe("inference engine", () => {
     expect(output).toBe("Hello world!");
   });
 
+  test("complete yields an error when given a loaded model without a real file path", async () => {
+    const { complete } = await importActualEngine();
+    const chunks: string[] = [];
+
+    for await (const chunk of complete(modelOnlySession("/tmp/missing-model.gguf"), [{ role: "user", content: "hello" }])) {
+      chunks.push(chunk);
+    }
+
+    expect(chunks).toEqual(['[error: model file not found: /tmp/missing-model.gguf]']);
+  });
+
   test("prompt errors yield an error string instead of throwing", async () => {
     promptShouldReject = true;
     const { complete } = await importActualEngine();
@@ -194,6 +225,15 @@ function session() {
       getSequence: mock(() => ({ model: { detokenize: (tokens: number[]) => tokens.map((token) => ({ 1: "Hello", 2: " world", 3: "!" })[token] ?? "").join("") } })),
       model: { detokenize: (tokens: number[]) => tokens.map((token) => ({ 1: "Hello", 2: " world", 3: "!" })[token] ?? "").join("") },
     },
+  } as const;
+}
+
+function modelOnlySession(path: string) {
+  return {
+    id: "m",
+    path,
+    backend: "cpu",
+    raw: {},
   } as const;
 }
 

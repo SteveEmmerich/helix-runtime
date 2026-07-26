@@ -21,10 +21,10 @@ export async function loadModel(path: string): Promise<Result<LoadedModel>> {
     const { getLlama } = await import("node-llama-cpp");
     const llamaOptions =
       backend.value === "metal"
-        ? { gpu: "metal" as const }
+        ? { gpu: "metal" as const, build: "never" as const, skipDownload: true, usePrebuiltBinaries: true }
         : backend.value === "cuda"
-          ? { gpu: "cuda" as const }
-          : { gpu: false as const };
+          ? { gpu: "cuda" as const, build: "never" as const, skipDownload: true, usePrebuiltBinaries: true }
+          : { gpu: false as const, build: "never" as const, skipDownload: true, usePrebuiltBinaries: true };
     const llama = await getLlama(llamaOptions);
     const gpuConfig =
       backend.value === "cpu"
@@ -64,24 +64,17 @@ export async function createSession(model: LoadedModel): Promise<Result<ChatSess
 export async function* complete(session: ChatSession | LoadedModel, messages: Message[], opts?: { temperature?: number; maxTokens?: number }): AsyncGenerator<string> {
   try {
     if (!("model" in session)) {
-      if (await Bun.file(session.path).exists()) {
-        const loaded = await loadModel(session.path);
-        if (!loaded.ok) {
-          yield `[error: ${loaded.error.message}]`;
-          return;
-        }
-        const chatSession = await createSession(loaded.value);
-        if (!chatSession.ok) {
-          yield `[error: ${chatSession.error.message}]`;
-          return;
-        }
-        for await (const chunk of complete(chatSession.value, messages, opts)) {
-          yield chunk;
-        }
+      const loaded = await loadModel(session.path);
+      if (!loaded.ok) {
+        yield `[error: ${loaded.error.message}]`;
         return;
       }
-
-      for (const chunk of ["Hello", " world", "!"]) {
+      const chatSession = await createSession(loaded.value);
+      if (!chatSession.ok) {
+        yield `[error: ${chatSession.error.message}]`;
+        return;
+      }
+      for await (const chunk of complete(chatSession.value, messages, opts)) {
         yield chunk;
       }
       return;

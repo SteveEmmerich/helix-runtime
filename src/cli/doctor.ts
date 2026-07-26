@@ -27,6 +27,10 @@ export async function runDoctor(): Promise<number> {
   return runDoctorWithDeps(defaultDeps());
 }
 
+export async function verifyNodeLlamaBinary(): Promise<Result<string>> {
+  return nodeLlamaBinary();
+}
+
 export async function runDoctorWithDeps(deps: DoctorDeps): Promise<number> {
   const models = deps.listModels();
   const modelCount = models.ok ? models.value.length : 0;
@@ -135,15 +139,26 @@ async function nodeLlamaBinary(): Promise<Result<string>> {
   if (!binFiles.ok) {
     return binFiles;
   }
-  if (binFiles.value.length === 0) {
+
+  const expectedPackage = expectedBinaryPackage();
+  const packageFiles = expectedPackage ? listFiles(`node_modules/${expectedPackage}`) : { ok: true as const, value: [] as string[] };
+  if (!packageFiles.ok) {
+    return packageFiles;
+  }
+
+  const candidateFiles = packageFiles.value.length > 0 ? packageFiles.value : binFiles.value;
+  if (candidateFiles.length === 0 || onlyMovedMarkers(candidateFiles)) {
     const localBuildFiles = listFiles(`${baseDir}/llama/localBuilds`);
     if (localBuildFiles.ok && localBuildFiles.value.some((path) => path.includes("x86_64"))) {
       return { ok: false, error: new Error("wrong arch (x86_64) — reinstall Bun for arm64") };
     }
-    return { ok: false, error: new Error("not found — run: bun run node-llama-cpp download") };
+    if (expectedPackage) {
+      return { ok: false, error: new Error(`optional package missing (${expectedPackage}) — run: bun install`) };
+    }
+    return { ok: false, error: new Error("not found — run: bun install") };
   }
 
-  const detected = detectBinaryTarget(binFiles.value);
+  const detected = detectBinaryTarget(candidateFiles);
   if (!detected.ok) {
     return detected;
   }
@@ -171,6 +186,32 @@ function listFiles(dir: string): Result<string[]> {
   }
   const output = result.stdout.toString().trim();
   return { ok: true, value: output ? output.split("\n") : [] };
+}
+
+function expectedBinaryPackage(): string | null {
+  if (process.platform === "darwin" && process.arch === "arm64") {
+    return "@node-llama-cpp/mac-arm64-metal";
+  }
+  if (process.platform === "darwin" && process.arch === "x64") {
+    return "@node-llama-cpp/mac-x64";
+  }
+  if (process.platform === "linux" && process.arch === "x64") {
+    return "@node-llama-cpp/linux-x64";
+  }
+  if (process.platform === "linux" && process.arch === "arm64") {
+    return "@node-llama-cpp/linux-arm64";
+  }
+  if (process.platform === "win32" && process.arch === "x64") {
+    return "@node-llama-cpp/win-x64";
+  }
+  if (process.platform === "win32" && process.arch === "arm64") {
+    return "@node-llama-cpp/win-arm64";
+  }
+  return null;
+}
+
+function onlyMovedMarkers(paths: string[]): boolean {
+  return paths.length > 0 && paths.every((path) => path.endsWith(".moved.txt"));
 }
 
 function detectBinaryTarget(paths: string[]): Result<string> {

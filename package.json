@@ -2,11 +2,15 @@
   "name": "@wti/ollpaca",
   "version": "0.1.0",
   "type": "module",
+  "config": {
+    "nodeLlamaCppPostinstall": "skip"
+  },
   "bin": {
     "ollpaca": "./dist/ollpaca"
   },
   "scripts": {
-    "postinstall": "node-llama-cpp download",
+    "verify:llama-binary": "bun --eval \"import { verifyNodeLlamaBinary } from './src/cli/doctor.ts'; const result = await verifyNodeLlamaBinary(); if (!result.ok) { console.error(result.error.message); process.exit(1); } console.log('✓ llama.cpp binary ' + result.value);\"",
+    "postinstall": "bun run verify:llama-binary",
     "dev": "bun run src/cli/index.ts",
     "test": "bun test",
     "build": "bun build --compile --target bun --external node-llama-cpp src/cli/index.ts --outfile dist/ollpaca",
